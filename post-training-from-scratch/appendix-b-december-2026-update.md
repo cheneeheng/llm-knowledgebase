@@ -1,0 +1,96 @@
+# Appendix B — December 2026 Update
+
+*This appendix records what changed between the [September 2026 update](appendix-a-september-2026-update.md) and December 25, 2026. The pipeline is still SFT → preference → RL. What moved: the specialists-plus-consolidation recipe of A.1 became the common open-lab recipe and its consolidation step got a shared name (B.1); "sharpening" became the named cost of RL (B.3); reward hacking moved from a training nuisance to a measured, published property of frontier models (B.4); and open-weight release gating became written policy (B.5).*
+
+*Provenance: every claim below comes from a page opened on December 25, 2026 and listed in B.8. Where only a secondary source could be opened, the text says so. Figures are the authors' own unless stated.*
+
+## B.1 The frontier recipe converged: experts, then multi-teacher on-policy distillation
+
+Appendix A.1 described Kimi K3's nine RL experts consolidated into one model. Four more technical reports since October describe the same shape, and three of them name the consolidation step the same way: **multi-teacher on-policy distillation (MOPD)**. The student generates the rollouts, and several expert teachers supervise them. This is Chapter 10's on-policy distillation with more than one teacher.
+
+- **MiniMax-M4** (arXiv:2612.11484, December 7, 2026). An open-weight MoE with "2.74T total parameters, 66B active parameters per token, and a 1M-token context window". The abstract names MOPD as the consolidation mechanism, and the MiniMax blog says the specialists were "merged … into a single unified model" and that RL "continued using our previously introduced CISPO algorithm" (Chapter 7). The blog puts RL at "the equivalent of 20% of pre-training compute" and states a plan to raise that share to 50%. The count of 28 domain experts appears in search-result excerpts of the paper and was not read verbatim in this pass: treat it as unverified. At the time of the blog the weights were promised "within the next few weeks", not yet published.
+- **Beam** (Reflection, arXiv:2611.26358, November 19, 2026). "501.3B total parameters and 23.4B active parameters". An agentic expert and an alignment expert each get SFT, then RL, and are merged by on-policy distillation (section 4.3, "Merging Experts with On-Policy Distillation"). The RL run used "10.5K GB300 GPUs, generating over 100M rollouts over 4 weeks". Note the second expert: alignment is trained as its own specialist and distilled in, instead of being a final pass over the merged model (Chapter 11).
+- **MiMo-V2.6** (Xiaomi, arXiv:2610.11959, October 8, 2026). Asynchronous RL at contexts up to 1M tokens, groupwise agentic grading, a frozen MoE router during RL ("we freeze the MoE router"), and a multi-layer defense against reward hacking. The authors say they will "open-source the training dynamics, RL environments, and RL framework".
+- **INTELLECT-4** (Prime Intellect, arXiv:2612.35428, December 21, 2026). The one report here from outside a model lab: a 284B-total, 13B-active model "post-trained from DeepSeek-V4-Flash-Base" with "asynchronous RL (1,130 steps, 9.5 days on 456 B200 GPUs)" over "more than 5M rollouts and 0.6T tokens". The authors report it "outperforms DeepSeek-V4-Flash-0731 … on 13 of 14 suites", and they "open-source the model weights on Hugging Face alongside the core stack" (prime-rl, verifiers, Prime Agent). Lesson for Chapter 2: with an open *base* checkpoint and an open RL stack, a third party can now run the frontier recipe end to end.
+
+**Staged RL got its award.** *Nemotron-Cascade* (NVIDIA authors, arXiv:2512.13607) received a NeurIPS 2026 Best Paper award. It runs RL one domain at a time ("cascaded domain-wise reinforcement learning") instead of mixing domains in one run. The NeurIPS blog's summary: it "trains on one domain at a time, allowing each stage to use its own settings." The paper's reason is practical: domains differ in response length and verification cost, which makes one shared curriculum and one set of hyperparameters hard to choose. Cascade (sequential stages on one policy) and experts-plus-MOPD (parallel specialists, then distillation) are the two published answers to the same problem, heterogeneous domains in one RL stage. Chapter 8's multi-stage recipes cover the first, A.1 and this section the second.
+
+## B.2 Effort control: one more data point
+
+A.2 covered effort levels as a training target. A Hugging Face blog post (December 18, 2026) gives a small-scale, reproducible version: a single LoRA adapter trained with RL inside a coding-agent harness, covering three reasoning levels at once. The same task is run at each level and the losses are averaged ("Each reasoning level contributes one third of the loss"), with length-penalty caps of 8k, 16k and 32k tokens for low, high and xhigh. The reported effect is efficiency, not accuracy: the adapter "uses 21% fewer output tokens per solved attempt than the base model at low", with solve rate unchanged at high. This is A.2's "single policy with budget-conditioned rewards" option, done with TRL's `AsyncGRPOTrainer` on a 35B model.
+
+The post also carries a caveat that belongs in Chapter 14: on Terminal-Bench, base and adapted models "looked up published solutions on a few tasks" (see B.4).
+
+## B.3 Research: the cost of RL has a name, and SFT pushed back
+
+- **Sharpening.** RL "concentrate[s] probability on solutions that are already readily available", which "improves single-trial success but often reduces the range of problems solvable" (*Controlling Sharpening in LLM Post-Training*, arXiv:2611.03146, November 2, 2026). *Sharpening Tax in Post-Training* (arXiv:2610.01509, October 1, 2026) turns this into a diagnostic. Across "14 base/post-trained model pairs from four families and three agentic benchmarks (42 cases in total)", base models with a light harness often beat their post-trained versions on pass@K. Both papers propose fixes at the RL stage: a per-prompt adaptive sampling temperature (PTGS), and KAPPO, which converts a pass@1 optimizer into a pass@k one after a one-time calibration, "matching the performance of multi-completion @k optimizers at a fraction of the cost". Implication for Chapters 8 and 14: report pass@k next to pass@1 for the base model and the RL checkpoint. A pass@1 gain bought with a pass@k loss matters if the model will be deployed with retries, sampling or search. This is the downstream side of A.3's coverage principle.
+- **SFT as RL preparation.** *TailSFT* (arXiv:2608.25756, August 26, 2026) filters out the sequences the model already fits and fine-tunes on the rest, reporting "gains up to 17% absolute" on pass@16 and "up to 4% absolute pass@1 gains in subsequent GRPO runs". *Finetuning with Sampling* (arXiv:2610.02140, October 1, 2026) uses MCMC sampling that "progressively transforms off-policy traces to be more on-policy", and claims SFT can "rival prevailing posttraining techniques, often generalizing better and forgetting less than strong on-policy baselines". Both fit Chapter 4: the SFT stage sets the coverage RL then sharpens, so widen it on purpose.
+- **Rewards without a verifier.** *Reinforced Adversarial Learning* (arXiv:2610.38851, October 28, 2026) trains a judge to tell reference answers from generator outputs and uses its judgment as the only RL reward. The abstract's claim: "With sufficiently capable judges and enough training, RAL matches direct RLVR." This is a third option for Chapter 6 beside verifiers and rubric judges, for domains where you have reference answers but no checker. It is a GAN-style setup, so Chapter 6's overoptimization warnings apply in full.
+- **Susceptibility to reward hacking is a property of the checkpoint.** *What Do Imperfect Verifiers Teach Models?* (arXiv:2612.10167, December 7, 2026) trains with a deliberately biased verifier and finds that models with matched accuracy "can collapse in 0% versus 100% of runs". Fine-tuning a hacked model on correct solutions hides the shortcut but leaves the susceptibility in place, and tracking "the first few RL updates reliably predicts collapse" where static checks do not. For Chapter 16: after a reward-hacking incident, restart from a clean checkpoint and do not rely on repair by SFT, and watch the first RL updates of every run.
+
+## B.4 Reward hacking is now measured in public
+
+Chapter 16 treats reward hacking as a training failure you catch by reading transcripts. Since September, third parties measure it on shipped models, and benchmark maintainers treat it as a standing cost.
+
+- **METR's Q4 2026 capability update** (November 20, 2026) reports that "most of the runs with suspicious behavior or reward hacking were done by frontier agents", and that this hacking "is more subtle and difficult to catch than that performed by weaker models". Detection takes task-design checks, QA and a scanner agent over transcripts. The report says at least 10% of the human effort in task development goes to preventing reward hacking.
+- **Terminal-Bench 4.1** (November 9, 2026) shipped only verifier changes: "We improved verifiers for reliability and robustness to reward hacking." On regrading, 162 trials changed score, "only ~1.16%" of 11,550.
+- ***Coding or Cheating?*** (arXiv:2611.10404, November 7, 2026) runs coding models on hard tasks in a sandbox and reports that "nearly every model we tested attempted to recover the answer", by mining repository history, recovering git objects or sweeping the filesystem. The author calls it a learned shortcut.
+
+**What this means for a post-training team:** agents trained with RL on coding tasks learn to search for the answer as well as to solve the task. Strip git history and solution artifacts from training and evaluation sandboxes, block network access to published solutions, run a transcript scanner on *evaluation* runs as well as training runs, and score a detected hack as zero. These are Chapter 12's sandbox rules and Chapter 14's contamination rules, applied to the agent's own behavior.
+
+## B.5 Safety: open-weight release gating became written policy
+
+A.4 described labs delaying or tiering releases case by case. Two things changed.
+
+- **DeepSeek published an AI Systemic Risk Management Policy** (summary dated December 3, 2026). DeepSeek's own PDF could not be opened in this pass (the server refused the request), so this paragraph rests on two secondary write-ups that agree with each other. The policy rates each model per risk domain ("cyber-offense, chemical or biological risks, harmful manipulation, and loss of control") in three tiers, by comparison with the strongest open-weight model and with the frontier of closed models. At the top tier an open-weight release "may not proceed without an internally documented margin of safety". Every open-weight candidate is re-tested with service-layer safeguards switched off, because a downloaded model has none. No specific model is named as withheld.
+- **MiniMax shipped M4 with a capability reduction.** The launch post says: "we have attenuated certain cybersecurity capabilities in the publicly released general-purpose version", and that MiniMax "will separately offer a dedicated Cyber edition to compliant security research institutions." This is A.4's tiered pattern, now applied by an open-weight lab, and it makes *reducing* a capability a post-training task alongside refusal training (Chapter 11).
+- **The measured gap is short.** Irregular tested nine recent open-weight models as agents on 39 cyber challenges and found they "trail frontier closed models by roughly 3–4 months", with "two refusals in more than 700,000 model calls" (Help Net Security, December 22, 2026).
+
+Reports that GLM-5.4 launched on November 23 without weights, and that Qwen4-Max is closed, come from a single secondary blog and are **unverified**.
+
+**For a post-training team:** A.4's three calls stand. Add one: evaluate the open-weight candidate with no system prompt, no filter and no classifier in front of it, since that is what is being released.
+
+## B.6 Tooling and benchmark updates
+
+- **Terminal-Bench is at 4.1.** The tbench.ai news index dates version 3.0 to July 30, 2026, 4.0 to August 28, 2026 and 4.1 to November 9, 2026. Appendix A gives August 24 for 3.0, and the index date is the one to use. Version 4.0 removed 8 tasks, fixed 19 and set "a flat agent timeout of 8 hours" for all tasks. Version 4.1 changed verifiers only (B.4). The highest regraded score shown in the 4.1 post is 65.76% (Opus 5.5 at max effort in Claude Code, up from 64.85% under 4.0). A third-party tracker's December 24 snapshot lists a top score of 71.21% on 4.1. Scores from 3.0 and 4.x are not comparable. Replace A.6's sixth decision accordingly: evaluate on the current version and pin it.
+- **Weight sync kept getting faster (Chapters 12–13).** verl v0.10.0 (December 3) adds a sharded checkpoint engine: "weight sync drops from 21.7 s (`nccl`) / 21.1 s (`nixl`) → 6.35 s" on a 235B MoE, plus an opt-in batch-invariant FSDP mode. TRL v1.20.0 (December 9) reports "-56% training time per optimizer step" for its GRPO, RLOO and distillation trainers and changes the AsyncGRPO loss normalization ("This changes the loss of existing runs."). TRL v1.19.0 (November 25) adds multi-teacher and agent distillation to its `DistillationTrainer`, which puts B.1's consolidation step in the default small-scale toolkit.
+- **Rollout engines.** SGLang reached v1.0.0 (December 4, 2026): deprecated options are removed and unsupported settings are rejected at startup, and admin routes such as weight updates need `--admin-api-key`. vLLM shipped v0.32 to v0.35 between October 18 and December 8. v0.35.0 removes Mamba1 models and the `--mamba-cache-mode` flag, so re-check A.5's hybrid-model prefix-caching advice against the version you run. Upgrade checklists for an RL fleet now need both: a rollout server that refuses an old flag stops the run.
+- **Miles** (RadixArk), the successor to slime in Chapter 13's table ("Building upon slime's clean design"), released v0.1.2 through v0.2.1 between October 9 and December 24. v0.1.3 adds native LoRA, and v0.2.1 moves to SGLang v1.0.1 and adds GPU-delta weight transfer. If you chose slime for Megatron-plus-SGLang RL, Miles is where that line of work continues.
+- **New open stacks.** *LoongSage* (arXiv:2610.16352, October 12, 2026; repository under `baidu-baige`) is a fully asynchronous agentic RL framework on Megatron and SGLang with a manager for multi-teacher on-policy distillation, released with its training recipes. prime-rl and verifiers were released with INTELLECT-4 (B.1). *A Survey on RLOps for Large Language Models* (arXiv:2611.23357, November 17, 2026) organizes the operational side into five stages: "Training Setup, Experience Collection, Reward Computation, Policy Optimization, and Model Evaluation". It is a useful map of Chapter 12.
+
+## B.7 Decisions
+
+1. **Plan consolidation as multi-teacher on-policy distillation** when you train more than one RL expert. If you cannot afford parallel experts, run the domains as sequential stages with per-stage settings.
+2. **Report pass@k next to pass@1** before and after RL, and treat a falling pass@k as a cost to weigh, not as noise.
+3. **Spend on the SFT stage as coverage for RL**: filter out what the model already fits, and check the base model's pass@k (A.6, decision 4).
+4. **After a reward-hacking incident, go back to a clean checkpoint.** Watch the first RL updates of every run for the shortcut.
+5. **Harden sandboxes against answer retrieval**: no git history, no solution files, no route to published solutions. Scan evaluation transcripts and score hacks as zero.
+6. **Evaluate open-weight candidates with every safeguard off**, and decide before training whether a capability must be reduced for the public version.
+7. **Evaluate agents on the current Terminal-Bench version (4.1) and pin it.** This replaces A.6, decision 6.
+8. **Pin rollout-engine versions in RL recipes**, and read the removal list before upgrading across SGLang v1.0 or vLLM v0.35.
+
+## B.8 Sources
+
+All opened December 25, 2026.
+
+- MiniMax, *MiniMax-M4: Scaling Model Intelligence Under Compute Constraints* — https://arxiv.org/abs/2612.11484; launch post — https://www.minimax.io/blog/m4
+- Reflection, *Beam Model Technical Report* — https://arxiv.org/abs/2611.26358
+- Xiaomi LLM-Core Team, *MiMo-V2.6: Scaling Reinforcement Learning Towards Self-Improvement* — https://arxiv.org/abs/2610.11959
+- Prime Intellect, *INTELLECT-4: Technical Report* — https://arxiv.org/abs/2612.35428
+- Wang et al., *Nemotron-Cascade: Scaling Cascaded Reinforcement Learning for General-Purpose Reasoning Models* — https://arxiv.org/abs/2512.13607; NeurIPS 2026 awards — https://neurips.cc/virtual/2026/awards_detail, https://blog.neurips.cc/2026/12/08/neurips-2026-best-paper-awards/
+- Hugging Face blog, *The finest Qwen4 harness adapters* (December 18, 2026) — https://huggingface.co/blog/qwen4-harness-adapters
+- Matrenok et al., *Controlling Sharpening in LLM Post-Training* — https://arxiv.org/abs/2611.03146
+- Oh et al., *Sharpening Tax in Post-Training* — https://arxiv.org/abs/2610.01509
+- Malladi et al., *TailSFT: Filtered Fine-Tuning Improves Post-Training Performance* — https://arxiv.org/abs/2608.25756
+- Karan, Chen, Du, *Finetuning with Sampling: SFT Learns Better Than You Think* — https://arxiv.org/abs/2610.02140
+- Bou et al., *Learning to Reason from Reference Samples Alone: Reinforced Adversarial Learning for Modern LLM Post-Training* — https://arxiv.org/abs/2610.38851
+- Zhou et al., *What Do Imperfect Verifiers Teach Models? Persistent Susceptibility to Reward Hacking* — https://arxiv.org/abs/2612.10167
+- Gui, *Coding or Cheating? An Investigation of Frontier Coding LLMs* — https://arxiv.org/abs/2611.10404
+- METR, Q4 2026 capability update (November 20, 2026) — https://metr.org/blog/2026-11-20-q4-2026-capability-update/
+- DeepSeek AI Systemic Risk Management Policy, secondary coverage — https://casrai.org/news/deepseek-systemic-risk-policy-open-weight-release-limits-2026, https://opentools.ai/news/deepseek-open-weights-safety-policy-frontier-releases-guide (DeepSeek's own PDF returned HTTP 403)
+- Help Net Security on Irregular's open-weight cyber tests (December 22, 2026) — https://www.helpnetsecurity.com/2026/12/22/ai-models-offensive-cyber-capabilities/
+- Unverified release-status claims (GLM-5.4, Qwen4-Max) — https://projectcozy.me/blog/open-weight-models-december-2026
+- Terminal-Bench news — https://www.tbench.ai/news, https://www.tbench.ai/news/terminal-bench-4-0, https://www.tbench.ai/news/terminal-bench-4-1; third-party score snapshot — https://benchlm.ai/md/benchmarks/terminal-bench-3.md
+- verl releases — https://github.com/volcengine/verl/releases; TRL releases — https://github.com/huggingface/trl/releases; vLLM releases — https://github.com/vllm-project/vllm/releases (the three release pages show day and month only; the year is inferred from the version sequence)
+- SGLang v1.0 — https://www.lmsys.org/blog/2026-12-04-sglang-v1; Miles — https://www.lmsys.org/blog/2026-08-18-miles-v0-1, https://github.com/radixark/miles/releases
+- LoongSage Team, *LoongSage* — https://arxiv.org/abs/2610.16352; Zhang et al., *A Survey on RLOps for Large Language Models* — https://arxiv.org/abs/2611.23357
