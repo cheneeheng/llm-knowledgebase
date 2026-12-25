@@ -53,7 +53,7 @@ Chapter 11.4 lists "dual-use capability evals (bio/cyber uplift)" as one item on
 ## A.5 Tooling and benchmark updates
 
 - **RL-serving integration kept tightening (Chapters 12–13).** vLLM added a peer-to-peer sharded weight-sync backend for RL trainers, per-request speculative-decoding metrics, and Mamba prefix caching for hybrid models (versions 0.28–0.30, August–September). SGLang added sampling masks for RL rollouts (v0.5.20). If you run hybrid-architecture policies, check that your rollout engine's prefix caching supports them. Without it, rollout throughput on long agentic prefixes collapses.
-- **Terminal-Bench 3.0** (August 24, 2026) replaces Terminal-Bench 2.x as the agentic yardstick of Chapter 9 and Chapter 14. It has 74 tasks across 7 domains, GPU-enabled nodes, multi-container topologies, live microservices, and strict if-and-only-if grading. It is versioned like software, with CI and result migrations. Top scores at launch were in the 30–40% range, so it has headroom that SWE-bench Verified no longer has. Cross-lab comparisons need the same benchmark *version*.
+- **Terminal-Bench 3.0** (July 30, 2026) replaces Terminal-Bench 2.x as the agentic yardstick of Chapter 9 and Chapter 14. It has 74 tasks across 7 domains, GPU-enabled nodes, multi-container topologies, live microservices, and strict if-and-only-if grading. It is versioned like software, with CI and result migrations. Top scores at launch were in the 30–40% range, so it has headroom that SWE-bench Verified no longer has. Cross-lab comparisons need the same benchmark *version*.
 
 ## A.6 Decisions
 
