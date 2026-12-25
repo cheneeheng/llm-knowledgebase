@@ -2,7 +2,7 @@
 
 *From a text LLM to a model that sees, hears, and speaks — vision encoders, connectors, native fusion, image/audio/video data, omni models, multimodal post-training, and evaluation.*
 
-*Compiled July 2026; updated September 2026 (see the September 2026 update appendix). A companion to the [pretraining](../pretraining-from-scratch/README.md), [midtraining](../midtraining-and-continued-pretraining/README.md), [post-training](../post-training-from-scratch/README.md), and [inference](../inference-and-serving/README.md) series. Assumes you know how a text LLM is trained (those series) and what a transformer and attention are; assumes nothing about vision or audio modeling. Covers all scales, from bolting a vision encoder onto an 8B in an afternoon to training a native omni model.*
+*Compiled July 2026; updated September 2026 and December 2026 (see the two update appendices). A companion to the [pretraining](../pretraining-from-scratch/README.md), [midtraining](../midtraining-and-continued-pretraining/README.md), [post-training](../post-training-from-scratch/README.md), and [inference](../inference-and-serving/README.md) series. Assumes you know how a text LLM is trained (those series) and what a transformer and attention are; assumes nothing about vision or audio modeling. Covers all scales, from bolting a vision encoder onto an 8B in an afternoon to training a native omni model.*
 
 ---
 
@@ -37,6 +37,7 @@ A recurring theme: **multimodal training is mostly a data and alignment problem,
 | 13 | [Failure Modes](13-failure-modes.md) | Hallucination, modality imbalance, resolution starvation, connector collapse, catastrophic text forgetting |
 | 14 | [Essential Reading and References](14-essential-reading-and-references.md) | The must-read sources, ordered, plus the full source list |
 | A | [Appendix A: September 2026 Update](appendix-a-september-2026-update.md) | Native multimodality as the open-frontier default, agentic omni models (Qwen3.8-Omni, Nemotron 3 Nano Omni), Gemma 4, encoder/prefill/decode disaggregated serving, multimodal embeddings, embodied reasoning |
+| B | [Appendix B: December 2026 Update](appendix-b-december-2026-update.md) | New open multimodal bases (Muse Spark Open, Hy4, Qwen4-35B-A3B, Nemotron 3.5 Super VL), "native" versus encoder-plus-projector in model cards, 2B-class omni models (LFM3, WeMM-Video), EmbeddingGemma 2, the open-closed gap on detection and OCR, multimodal serving notes |
 
 ## Scope
 
