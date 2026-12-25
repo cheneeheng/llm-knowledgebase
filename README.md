@@ -42,9 +42,21 @@ Each series has a September 2026 update appendix. Each one covers what changed b
 - **Cross-cutting** — [Appendix C](cross-cutting-topics/appendix-c-september-2026-update.md): revenue-gated licenses, the EU AI Act in force, the US regulatory picture *(previously missing)*, and the agent supply chain.
 - **Applications** — [Appendix A](agentic-and-application-development/appendix-a-september-2026-update.md): MCP 2026-07-28, A2A 1.0, and Agent Skills *(previously missing)*; plus [Appendix B](agentic-and-application-development/appendix-b-automatic-prompt-optimization.md): automatic prompt optimization with DSPy and GEPA *(previously missing)*.
 
+## December 2026 update
+
+Each series also has a December 2026 update appendix. Each one covers what changed between the September 2026 update and December 25, 2026:
+
+- **Pretraining** — [Appendix C](pretraining-from-scratch/appendix-c-december-2026-update.md): sparse attention inside the linear-attention hybrids, logit distillation as a pretraining objective, the first comparative studies of FP4 pretraining, and the first Rubin-generation systems in MLPerf Training.
+- **Midtraining** — [Appendix C](midtraining-and-continued-pretraining/appendix-c-december-2026-update.md): midtraining documented as a named stage in lab reports, agent trajectories as long-context training data, and two studies that refine the replay advice for continued pretraining.
+- **Post-training** — [Appendix B](post-training-from-scratch/appendix-b-december-2026-update.md): experts plus multi-teacher on-policy distillation as the common open-lab recipe, "sharpening" as the named cost of RL, reward hacking measured in public, and open-weight release gating as written policy.
+- **Inference** — [Appendix B](inference-and-serving/appendix-b-december-2026-update.md): vLLM and SGLang v1.0 finishing a consolidation, speculative decoding and FP4 KV cache on more models, Rubin as a shipping serving target, and a measured token price that fell about 80% over the year.
+- **Multimodal** — [Appendix B](multimodal-training/appendix-b-december-2026-update.md): a second wave of open multimodal bases from 2B to 816B parameters, "natively multimodal" often still meaning an encoder and a projector, omni models in the 2B class, and a measured open-closed gap for detection and OCR.
+- **Cross-cutting** — [Appendix D](cross-cutting-topics/appendix-d-december-2026-update.md): the revenue-gated license clause spreading to Western labs, the first formal requests under EU enforcement, and US states taking frontier developers to court.
+- **Applications** — [Appendix C](agentic-and-application-development/appendix-c-december-2026-update.md): no new protocol revision, a fixed MCP release cycle, A2A and Agent Skills under one foundation, a wave of MCP server vulnerabilities, and evidence that simple memory holds up better than expected.
+
 ## How this repository is built
 
-Compiled July 2026 and updated September 2026. Each series is grounded in primary technical reports and current tooling, with an essential-reading chapter and full references. Numbers reflect mid-2026 practice and are defaults to validate on your own workload, not constants.
+Compiled July 2026 and updated September 2026 and December 2026. Each series is grounded in primary technical reports and current tooling, with an essential-reading chapter and full references. Numbers reflect mid-2026 practice and are defaults to validate on your own workload, not constants.
 
 Built using Claude Code on Fable 5 high with the following prompt (slight difference between consecutive sessions):  
 *Today is July 5, 2026. I want you to compile a comprehensive report on how to train a LLM. Include everything from infra setup to data needs to which framework to use to thinking models to architecture to... I want to know absolutely everything. Assume only that i know basics and that i have yet to train a llm model before. Ask me any questions before you proceed.*
